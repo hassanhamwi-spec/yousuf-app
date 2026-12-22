@@ -1,5 +1,5 @@
 // يخزّن ملفات التطبيق على الجهاز حتى يشتغل بدون إنترنت. الحسابات نفسها مش هون (هي بـIndexedDB).
-const VERSION = 'yousuf-ios-1';
+const VERSION = 'yousuf-ios-2';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/core.js', 'js/store.js', 'js/pdf.js', 'js/zip.js',

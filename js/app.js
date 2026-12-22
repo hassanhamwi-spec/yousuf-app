@@ -7,7 +7,7 @@ import * as store from './store.js';
 import { documentPages, statementPages, pagesToPdf, COMPANY, prepare as preparePdf } from './pdf.js';
 import { zipStore, unzipAllowed } from './zip.js';
 
-export const VERSION = '1.0 (آيفون)';
+export const VERSION = '1.1 (آيفون)';
 const root = document.getElementById('app');
 const overlay = document.getElementById('overlay');
 let svc = null;
@@ -283,7 +283,7 @@ function FileScreen(fileId) {
     }
     const moves = svc.moveRows(fileId);
     body.append(section(`الحركات (${moves.length})`));
-    if (!moves.length) body.append(T('ما في حركات بعد (دفعة أمانة، مصروف، أتعاب، أرضيات، حسم).', 's14 muted'));
+    if (!moves.length) body.append(T('ما في حركات بعد (دفعة أمانة، إيصال جمرك، غرامات مكوث، أجور مناقلة، أتعاب، مصروف، حسم).', 's14 muted'));
     for (const r of moves) body.append(moveCard(r));
     const docs = svc.docRows(fileId);
     body.append(section(`المستندات (${docs.length})`));
@@ -388,7 +388,7 @@ const curName = (c) => AppService.currencyLabel(c);
 async function saveRate(c, r) { if (!c.isUsd && r.trim()) { meta.rates[c.code] = r.trim(); await store.setMeta('rate_' + c.code, r.trim()); } }
 
 function addMove(fileId) {
-  const kinds = Kind.entries; let kind = Kind.FEE;
+  const kinds = [Kind.DEPOSIT, Kind.CUSTOMS, Kind.STORAGE, Kind.TRANSPORT, Kind.FEE, Kind.EXPENSE, Kind.DISCOUNT, Kind.SETTLE_IN, Kind.SETTLE_OUT]; let kind = Kind.FEE;
   const curs = AppService.currencies(meta.syp); let cur = curs[0];
   const decls = svc.ledger.declsOf(fileId); let declId = 0;
   const amount = input('المبلغ', { mode: 'decimal' });
@@ -401,7 +401,9 @@ function addMove(fileId) {
     preview.style.whiteSpace = 'pre-wrap';
   };
   amount.addEventListener('input', update); rate.addEventListener('input', update);
-  const kindSel = choice(kinds.map((k) => k.label), kinds.indexOf(kind), (i) => { kind = kinds[i]; });
+  const notePh = (k) => (k === Kind.CUSTOMS ? 'رقم إيصال الجمرك (اختياري)' : k === Kind.STORAGE ? 'مثال: عدد الأيام (اختياري)' : k === Kind.TRANSPORT ? 'مثال: من أين إلى أين (اختياري)' : 'ملاحظة (اختياري)');
+  note.placeholder = notePh(kind);
+  const kindSel = choice(kinds.map((k) => k.label), kinds.indexOf(kind), (i) => { kind = kinds[i]; note.placeholder = notePh(kind); });
   const curSel = choice(curs.map(curName), 0, (i) => {
     cur = curs[i]; rate.style.display = cur.isUsd ? 'none' : 'block';
     rate.placeholder = `كم ${cur.arabicName} بتساوي 1 دولار؟`; rate.value = meta.rates[cur.code] ?? ''; update();
@@ -449,7 +451,7 @@ function receiptFlow(moveId) {
 
 function invoiceFlow(fileId) {
   const ready = svc.invoiceable(fileId);
-  if (!ready.length) { message('ما في شي للفوترة', 'ضيف حركات (أتعاب / مصروف / أرضيات / حسم) أولاً، أو كل الحركات مفوترة من قبل.'); return; }
+  if (!ready.length) { message('ما في شي للفوترة', 'ضيف حركات (إيصال جمرك / غرامات مكوث / أجور مناقلة / أتعاب / مصروف / حسم) أولاً، أو كل الحركات مفوترة من قبل.'); return; }
   const curs = AppService.currencies(meta.syp); let cur = curs[0];
   const checks = ready.map((r) => checkbox(r.title + '\n' + r.originalText + (r.move.cur.isUsd ? '' : '\nبالدولار: ' + r.usdText.replace(/^[+-]/, '') + ' USD'), true));
   checks.forEach((c) => { c.querySelector('span').style.whiteSpace = 'pre-wrap'; });
@@ -659,7 +661,7 @@ async function demoLedger() {
   for (const [n, p] of [['1001', '123456'], ['1002', '654321'], ['1003', '777888']]) decls.push(await s.addDecl(1, n, p));
   const dep = await s.addMove(1, Kind.DEPOSIT, '2000', Currency.USD, '1', 0, 'دفعة أمانة');
   const ids = [await s.addMove(1, Kind.FEE, '150', Currency.USD, '1', decls[0]), await s.addMove(1, Kind.FEE, '150', Currency.USD, '1', decls[1]), await s.addMove(1, Kind.FEE, '150', Currency.USD, '1', decls[2]),
-    await s.addMove(1, Kind.EXPENSE, '100', Currency.EUR, '0.92', decls[0], 'رسوم مرفأ'), await s.addMove(1, Kind.STORAGE, '35', Currency.USD, '1', decls[1], 'أرضيات يومين'), await s.addMove(1, Kind.DISCOUNT, '20', Currency.USD, '1', 0, 'حسم')];
+    await s.addMove(1, Kind.EXPENSE, '100', Currency.EUR, '0.92', decls[0], 'رسوم مرفأ'), await s.addMove(1, Kind.STORAGE, '35', Currency.USD, '1', decls[1], 'يومين'), await s.addMove(1, Kind.CUSTOMS, '420', Currency.USD, '1', decls[0], 'إيصال 88123'), await s.addMove(1, Kind.TRANSPORT, '60', Currency.USD, '1', decls[2], 'من المعبر للمستودع'), await s.addMove(1, Kind.DISCOUNT, '20', Currency.USD, '1', 0, 'حسم')];
   const inv = await s.issueInvoice(1, ids);
   const rcv = await s.issueReceipt(dep);
   await s.addFile(1, 'ملف تجريبي 2 — رأس قاطرة');

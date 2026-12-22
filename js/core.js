@@ -295,7 +295,9 @@ export const Kind = enumOf([
   { name: 'DEPOSIT', code: 'DEP', sign: 1, charge: false, label: 'دفعة أمانة' },
   { name: 'EXPENSE', code: 'EXP', sign: -1, charge: true, label: 'مصروف مدفوع عن العميل' },
   { name: 'FEE', code: 'FEE', sign: -1, charge: true, label: 'أتعاب' },
-  { name: 'STORAGE', code: 'STO', sign: -1, charge: true, label: 'أرضيات / غرامات' },
+  { name: 'STORAGE', code: 'STO', sign: -1, charge: true, label: 'غرامات مكوث' },
+  { name: 'CUSTOMS', code: 'CUS', sign: -1, charge: true, label: 'إيصال جمرك' },
+  { name: 'TRANSPORT', code: 'TRN', sign: -1, charge: true, label: 'أجور مناقلة' },
   { name: 'DISCOUNT', code: 'DIS', sign: 1, charge: true, label: 'حسم' },
   { name: 'SETTLE_IN', code: 'SIN', sign: 1, charge: false, label: 'تسوية: قبض من العميل' },
   { name: 'SETTLE_OUT', code: 'SOUT', sign: -1, charge: false, label: 'تسوية: دفع للعميل' },
@@ -926,7 +928,7 @@ export const DocViews = {
     return {
       title: 'كشف حساب ملف', clientName: st.client.name, fileTitle: st.file.title, dateText: DocViews.date(asOf), rows, perDecl,
       balanceLabel: bal >= 0n ? 'رصيد العميل لدينا' : 'المستحق على العميل', balanceText: DocViews.grouped(bal, 2).replace(/^-/, ''), currencyCode: 'USD',
-      perDeclTitle: 'إجمالي كل بيان (مصاريف + أتعاب + أرضيات − حسم):', perDeclHeader: 'البيان', perDeclValueHeader: 'الإجمالي',
+      perDeclTitle: 'إجمالي كل بيان (كل البنود − حسم):', perDeclHeader: 'البيان', perDeclValueHeader: 'الإجمالي',
     };
   },
   clientStatement(l, clientId, asOf) {
